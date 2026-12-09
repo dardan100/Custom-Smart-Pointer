@@ -39,6 +39,29 @@ public:
     }
 };
 
+class Person
+{
+private:
+    std::string m_name;
+    int m_age;
+
+public:
+    Person(const std::string &name, int age)
+        : m_name(name), m_age(age)
+    {
+    }
+
+    const std::string &getName() const
+    {
+        return m_name;
+    }
+
+    int getAge() const
+    {
+        return m_age;
+    }
+};
+
 // ========================================
 // PHASE 01 - BASIC OWNERSHIP AND RAII
 // ========================================
@@ -634,6 +657,60 @@ void testMoveOwnershipIdentity()
     assert(Resource::destroyedCount == 1);
 }
 
+void testExceptionSafety()
+{
+    Resource::destroyedCount = 0;
+    try
+    {
+        UniquePtr<Resource> ptr(new Resource(100));
+        assert(Resource::aliveCount == 1);
+        throw std::runtime_error("Simulated execption");
+    }
+    catch (const std::exception &e)
+    {
+        std::cout << "Caught exception: " << e.what() << std::endl;
+    }
+    assert(Resource::aliveCount == 0);
+    assert(Resource::destroyedCount == 1);
+}
+
+void testMakeUniqueMultipleArguments()
+{
+    auto person = makeUnique<Person>("Dardan", 25);
+
+    assert(person.get() != nullptr);
+
+    assert(person->getName() == "Dardan");
+
+    assert(person->getAge() == 25);
+}
+
+void testMakeUniqueDereference()
+{
+    auto person = makeUnique<int>(42);
+    assert(*person == 42);
+}
+void testMakeUniqueDouble()
+{
+    auto person = makeUnique<double>(42.2);
+    assert(*person == 42.2);
+}
+
+void testMakeUniqueResource()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        auto resource = makeUnique<Resource>();
+
+        assert(Resource::aliveCount == 1);
+        assert(Resource::destroyedCount == 0);
+    }
+
+    assert(Resource::aliveCount == 0);
+    assert(Resource::destroyedCount == 1);
+}
+
 // ========================================
 // TEST RUNNER
 // ========================================
@@ -776,9 +853,26 @@ int main()
     runTest("Test 30 - Move Ownership Identity",
             testMoveOwnershipIdentity);
 
+    runTest("Test 31 - Exception Safety",
+            testExceptionSafety);
+
+    runTest("Test 32 - Forwarding Multiple Arguments with makeUnique",
+            testMakeUniqueMultipleArguments);
+
+    runTest("Test 33 - Forwarding Multiple Arguments with makeUnique",
+            testMakeUniqueMultipleArguments);
+
+    runTest("Test 34 - Forwarding Multiple Arguments with makeUnique",
+            testMakeUniqueMultipleArguments);
+
+    runTest("Test 35 - Forwarding Multiple Arguments with makeUnique",
+            testMakeUniqueMultipleArguments);
+
     std::cout << "\n================================\n";
-    std::cout << "All 30 tests passed!\n";
+    std::cout << "All 32 tests passed!\n";
     std::cout << "================================\n";
 
     return 0;
 }
+// g++ -std=c++17 -Wall -Wextra -Wpedantic tests/UniquePtrTests.cpp -o UniquePtrTests.exe
+//.\UniquePtrTests.exe

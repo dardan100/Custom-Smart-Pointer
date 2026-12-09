@@ -1,6 +1,7 @@
 #pragma once
 
 #include <iostream>
+#include <utility>
 
 template <typename T>
 class UniquePtr
@@ -10,14 +11,12 @@ private:
 
 public:
     // Deafult Constructor
-    UniquePtr() : m_ptr(nullptr)
+    UniquePtr() noexcept : m_ptr(nullptr)
     {
-        std::cout << "Empty UniquePtr created" << std::endl;
     }
 
-    explicit UniquePtr(T *p) : m_ptr(p)
+    explicit UniquePtr(T *p) noexcept : m_ptr(p)
     {
-        std::cout << "UniquePtr acquired ownership" << std::endl;
     }
 
     // Move contruction
@@ -25,8 +24,6 @@ public:
     {
         m_ptr = other.m_ptr;
         other.m_ptr = nullptr;
-
-        std::cout << "ownership is moved" << std::endl;
     }
 
     UniquePtr &operator=(UniquePtr &&other) noexcept
@@ -73,10 +70,13 @@ public:
     {
         if (m_ptr != p)
         {
-            delete m_ptr;
+            T *oldPtr = m_ptr;
+
             m_ptr = p;
+
+            delete oldPtr;
         }
-    };
+    }
 
     ~UniquePtr()
     {
@@ -88,3 +88,12 @@ public:
     UniquePtr(const UniquePtr &) = delete;
     UniquePtr &operator=(const UniquePtr &) = delete;
 };
+
+template <typename T, typename... Args>
+UniquePtr<T> makeUnique(Args &&...args)
+{
+
+    T *ptr = new T(std::forward<Args>(args)...);
+    UniquePtr<T> result(ptr);
+    return result;
+}

@@ -2,11 +2,6 @@
 
 int main()
 {
-    UniquePtr<int> ptr(new int(100));
-
-    std::cout << *ptr << std::endl;
-
-    *ptr = 500;
-
-    std::cout << *ptr << std::endl;
+    auto ptr = makeUnique<double>(25.5);
+    UniquePtr<int> ptr2 = makeUnique<int>(42);
 }
