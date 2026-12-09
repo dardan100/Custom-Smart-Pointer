@@ -6,11 +6,14 @@
 
 class Resource
 {
+private:
+    int m_value;
+
 public:
     inline static int aliveCount = 0;
     inline static int destroyedCount = 0;
 
-    Resource()
+    Resource(int value = 0) : m_value(value)
     {
         ++aliveCount;
 
@@ -23,6 +26,16 @@ public:
         ++destroyedCount;
 
         std::cout << "Resource destroyed" << std::endl;
+    }
+
+    int getValue() const
+    {
+        return m_value;
+    }
+
+    void setValue(int value)
+    {
+        m_value = value;
     }
 };
 
@@ -297,6 +310,330 @@ void testMultipleOwnershipTransfers()
     assert(Resource::destroyedCount == 1);
 }
 
+void testGetPointer()
+{
+    int *raw = new int(100);
+
+    UniquePtr<int> ptr(raw);
+
+    assert(ptr.get() == raw);
+    assert(*ptr.get() == 100);
+
+    std::cout << "Original address: " << raw << std::endl;
+    std::cout << "Returned address: " << ptr.get() << std::endl;
+}
+
+void testGetEmptyPointer()
+{
+    UniquePtr<int> ptr;
+
+    assert(ptr.get() == nullptr);
+
+    std::cout << "get() returned nullptr" << std::endl;
+}
+
+void testBoolTrue()
+{
+    UniquePtr<int> ptr(new int(100));
+
+    assert(static_cast<bool>(ptr) == true);
+
+    if (ptr)
+    {
+        std::cout << "UniquePtr owns a resource" << std::endl;
+    }
+}
+
+void testBoolFalse()
+{
+    UniquePtr<int> ptr;
+
+    assert(static_cast<bool>(ptr) == false);
+    assert(!ptr);
+
+    if (!ptr)
+    {
+        std::cout << "UniquePtr is empty" << std::endl;
+    }
+}
+
+void testDereferenceRead()
+{
+    UniquePtr<int> ptr(new int(100));
+
+    assert(*ptr == 100);
+
+    std::cout << "Value: " << *ptr << std::endl;
+}
+
+void testDereferenceWrite()
+{
+    UniquePtr<int> ptr(new int(100));
+
+    assert(*ptr == 100);
+
+    std::cout << "Before: " << *ptr << std::endl;
+
+    *ptr = 500;
+
+    assert(*ptr == 500);
+    assert(*ptr.get() == 500);
+
+    std::cout << "After: " << *ptr << std::endl;
+}
+
+void testArrowOperator()
+{
+    UniquePtr<Resource> ptr(new Resource(100));
+
+    assert(ptr->getValue() == 100);
+
+    std::cout << "Before: " << ptr->getValue() << std::endl;
+
+    ptr->setValue(500);
+
+    assert(ptr->getValue() == 500);
+
+    std::cout << "After: " << ptr->getValue() << std::endl;
+}
+
+void testReleaseOwnership()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> ptr(new Resource(100));
+
+        Resource *original = ptr.get();
+
+        Resource *raw = ptr.release();
+
+        assert(raw == original);
+        assert(ptr.get() == nullptr);
+        assert(!ptr);
+
+        assert(Resource::aliveCount == 1);
+        assert(Resource::destroyedCount == 0);
+
+        assert(raw->getValue() == 100);
+
+        std::cout << "Ownership released" << std::endl;
+        std::cout << "Resource is still alive" << std::endl;
+
+        delete raw;
+
+        assert(Resource::aliveCount == 0);
+        assert(Resource::destroyedCount == 1);
+    }
+
+    assert(Resource::destroyedCount == 1);
+}
+
+void testReleaseEmpty()
+{
+    UniquePtr<int> ptr;
+
+    int *raw = ptr.release();
+
+    assert(raw == nullptr);
+    assert(ptr.get() == nullptr);
+    assert(!ptr);
+
+    std::cout << "release() returned nullptr" << std::endl;
+}
+
+void testResetWithoutArgument()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> ptr(new Resource(100));
+
+        assert(Resource::aliveCount == 1);
+
+        ptr.reset();
+
+        assert(ptr.get() == nullptr);
+        assert(!ptr);
+
+        assert(Resource::aliveCount == 0);
+        assert(Resource::destroyedCount == 1);
+
+        std::cout << "Resource released by reset()"
+                  << std::endl;
+    }
+
+    assert(Resource::destroyedCount == 1);
+}
+
+void testResetWithNewResource()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> ptr(new Resource(100));
+
+        assert(Resource::aliveCount == 1);
+        assert(ptr->getValue() == 100);
+
+        Resource *newResource = new Resource(500);
+
+        assert(Resource::aliveCount == 2);
+
+        ptr.reset(newResource);
+
+        assert(ptr.get() == newResource);
+        assert(ptr->getValue() == 500);
+
+        assert(Resource::aliveCount == 1);
+        assert(Resource::destroyedCount == 1);
+
+        std::cout << "Old resource destroyed" << std::endl;
+        std::cout << "New value: " << ptr->getValue() << std::endl;
+    }
+
+    assert(Resource::aliveCount == 0);
+    assert(Resource::destroyedCount == 2);
+}
+
+void testResetEmptyPointer()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> ptr;
+
+        ptr.reset();
+
+        assert(ptr.get() == nullptr);
+        assert(!ptr);
+
+        assert(Resource::aliveCount == 0);
+        assert(Resource::destroyedCount == 0);
+
+        std::cout << "Reset on empty UniquePtr is safe"
+                  << std::endl;
+    }
+
+    assert(Resource::destroyedCount == 0);
+}
+
+void testSelfReset()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> ptr(new Resource(100));
+
+        Resource *original = ptr.get();
+
+        ptr.reset(ptr.get());
+
+        assert(ptr.get() == original);
+        assert(ptr->getValue() == 100);
+
+        assert(Resource::aliveCount == 1);
+        assert(Resource::destroyedCount == 0);
+
+        std::cout << "Self reset preserved the resource"
+                  << std::endl;
+    }
+
+    assert(Resource::aliveCount == 0);
+    assert(Resource::destroyedCount == 1);
+}
+
+void testConstUniquePtrAccess()
+{
+    const UniquePtr<Resource> ptr(new Resource(100));
+
+    // Test get()
+    assert(ptr.get() != nullptr);
+
+    // Test operator bool()
+    assert(static_cast<bool>(ptr));
+
+    // Test operator*()
+    assert((*ptr).getValue() == 100);
+
+    // Test operator->()
+    assert(ptr->getValue() == 100);
+
+    std::cout << "All const access methods work"
+              << std::endl;
+
+    ptr->setValue(500);
+
+    assert(ptr->getValue() == 500);
+
+    std::cout << "Resource value: " << ptr->getValue()
+              << std::endl;
+}
+
+void testMovedFromState()
+{
+    UniquePtr<int> a(new int(100));
+
+    assert(a.get() != nullptr);
+    assert(static_cast<bool>(a));
+
+    UniquePtr<int> b(std::move(a));
+
+    assert(a.get() == nullptr);
+    assert(!a);
+
+    assert(b.get() != nullptr);
+    assert(static_cast<bool>(b));
+    assert(*b == 100);
+
+    std::cout << "Source UniquePtr is empty" << std::endl;
+    std::cout << "Destination value: " << *b << std::endl;
+}
+
+void testMoveOwnershipIdentity()
+{
+    Resource::destroyedCount = 0;
+
+    {
+        UniquePtr<Resource> a(new Resource(100));
+
+        Resource *original = a.get();
+
+        UniquePtr<Resource> b(std::move(a));
+
+        assert(a.get() == nullptr);
+        assert(b.get() == original);
+
+        UniquePtr<Resource> c;
+
+        c = std::move(b);
+
+        assert(b.get() == nullptr);
+        assert(c.get() == original);
+
+        assert(!a);
+        assert(!b);
+        assert(static_cast<bool>(c));
+
+        assert(c->getValue() == 100);
+
+        assert(Resource::aliveCount == 1);
+        assert(Resource::destroyedCount == 0);
+
+        std::cout << "Original address: " << original
+                  << std::endl;
+
+        std::cout << "Final address: " << c.get()
+                  << std::endl;
+
+        std::cout << "Ownership identity preserved"
+                  << std::endl;
+    }
+
+    assert(Resource::aliveCount == 0);
+    assert(Resource::destroyedCount == 1);
+}
+
 // ========================================
 // TEST RUNNER
 // ========================================
@@ -331,6 +668,10 @@ int main()
     return 1;
 #endif
 
+    // ========================================
+    // PHASE 01 - BASIC OWNERSHIP AND RAII
+    // ========================================
+
     std::cout << "\nPHASE 01 - BASIC OWNERSHIP AND RAII\n";
 
     runTest("Test 01 - Default Constructor",
@@ -347,6 +688,10 @@ int main()
 
     runTest("Test 05 - Early Return",
             testEarlyReturn);
+
+    // ========================================
+    // PHASE 02 - COPY AND MOVE SEMANTICS
+    // ========================================
 
     std::cout << "\nPHASE 02 - COPY AND MOVE SEMANTICS\n";
 
@@ -377,8 +722,62 @@ int main()
     runTest("Test 14 - Multiple Ownership Transfers",
             testMultipleOwnershipTransfers);
 
+    // ========================================
+    // PHASE 03 - POINTER ACCESS AND MANAGEMENT
+    // ========================================
+
+    std::cout << "\nPHASE 03 - POINTER ACCESS AND MANAGEMENT\n";
+
+    runTest("Test 15 - Get Pointer",
+            testGetPointer);
+
+    runTest("Test 16 - Get Empty Pointer",
+            testGetEmptyPointer);
+
+    runTest("Test 17 - Bool True",
+            testBoolTrue);
+
+    runTest("Test 18 - Bool False",
+            testBoolFalse);
+
+    runTest("Test 19 - Dereference Read",
+            testDereferenceRead);
+
+    runTest("Test 20 - Dereference Write",
+            testDereferenceWrite);
+
+    runTest("Test 21 - Arrow Operator",
+            testArrowOperator);
+
+    runTest("Test 22 - Release Ownership",
+            testReleaseOwnership);
+
+    runTest("Test 23 - Release Empty",
+            testReleaseEmpty);
+
+    runTest("Test 24 - Reset Without Argument",
+            testResetWithoutArgument);
+
+    runTest("Test 25 - Reset With New Resource",
+            testResetWithNewResource);
+
+    runTest("Test 26 - Reset Empty Pointer",
+            testResetEmptyPointer);
+
+    runTest("Test 27 - Self Reset",
+            testSelfReset);
+
+    runTest("Test 28 - Const UniquePtr Access",
+            testConstUniquePtrAccess);
+
+    runTest("Test 29 - Moved-from State",
+            testMovedFromState);
+
+    runTest("Test 30 - Move Ownership Identity",
+            testMoveOwnershipIdentity);
+
     std::cout << "\n================================\n";
-    std::cout << "All 14 tests passed!\n";
+    std::cout << "All 30 tests passed!\n";
     std::cout << "================================\n";
 
     return 0;

@@ -41,6 +41,43 @@ public:
         return *this;
     }
 
+    T *get() const noexcept
+    {
+        return m_ptr;
+    }
+
+    explicit operator bool() const noexcept
+    {
+        return m_ptr != nullptr;
+    }
+
+    T &operator*() const noexcept
+    {
+        return *m_ptr;
+    }
+
+    T *operator->() const noexcept
+    {
+        return m_ptr;
+    }
+
+    T *release() noexcept
+    {
+        T *temp = m_ptr;
+        m_ptr = nullptr;
+
+        return temp;
+    }
+
+    void reset(T *p = nullptr) noexcept
+    {
+        if (m_ptr != p)
+        {
+            delete m_ptr;
+            m_ptr = p;
+        }
+    };
+
     ~UniquePtr()
     {
         delete m_ptr;

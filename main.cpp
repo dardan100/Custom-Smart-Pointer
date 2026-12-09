@@ -2,10 +2,11 @@
 
 int main()
 {
-    UniquePtr<int> a(new int(100));
-    UniquePtr<int> b(new int(200));
+    UniquePtr<int> ptr(new int(100));
 
-    b = std::move(a);
+    std::cout << *ptr << std::endl;
 
-    return 0;
+    *ptr = 500;
+
+    std::cout << *ptr << std::endl;
 }
