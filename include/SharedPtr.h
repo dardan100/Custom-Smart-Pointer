@@ -19,14 +19,15 @@ private:
         if (m_control->strongCount == 0)
         {
             delete m_ptr;
-            m_ptr = nullptr;
 
             if (m_control->weakCount == 0)
             {
                 delete m_control;
-                m_control = nullptr;
             }
         }
+
+        m_ptr = nullptr;
+        m_control = nullptr;
     };
 
 public:
