@@ -141,7 +141,7 @@ public:
         if (ptr == m_ptr)
             return;
 
-        T *temp;
+        SharedPtr<T> temp(ptr);
         temp = ptr;
     }
 
