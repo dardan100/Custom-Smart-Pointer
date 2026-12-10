@@ -6,6 +6,9 @@
 #include <iostream>
 
 template <typename T>
+class WeakPtr;
+template <typename T>
+
 class SharedPtr
 {
 private:
@@ -13,14 +16,18 @@ private:
     ControlBlock *m_control;
     void releaseOwnership() noexcept
     {
-        if (m_ptr == nullptr)
+        if (m_control == nullptr)
             return;
 
         --m_control->strongCount;
 
         if (m_control->strongCount == 0)
         {
+            ++m_control->weakCount;
+
             delete m_ptr;
+
+            --m_control->weakCount;
 
             if (m_control->weakCount == 0)
             {
@@ -30,7 +37,7 @@ private:
 
         m_ptr = nullptr;
         m_control = nullptr;
-    };
+    }
 
 public:
     SharedPtr() noexcept : m_ptr(nullptr), m_control{nullptr} {};
@@ -164,6 +171,8 @@ public:
     {
         releaseOwnership();
     }
+
+    friend class WeakPtr<T>;
 
     // not allowing copy constructor
     //  SharedPtr(const SharedPtr &) = delete;
