@@ -2,6 +2,8 @@
 #include "ControlBlock.h"
 #include <utility>
 #include <cstddef>
+#include <string>
+#include <iostream>
 
 template <typename T>
 class SharedPtr
@@ -102,12 +104,60 @@ public:
         return *this;
     }
 
+    // Get Operator
+    T *get() const noexcept
+    {
+        return m_ptr;
+    }
+
+    // Bool Operator
+    explicit operator bool() const noexcept
+    {
+        return m_ptr != nullptr;
+    }
+
+    // Dereference Operator
+    T &operator*() const noexcept
+    {
+        return *m_ptr;
+    }
+
+    // Arrow Operator
+    T *operator->() const noexcept
+    {
+        return m_ptr;
+    }
+
     std::size_t use_count() const noexcept
     {
         if (m_control == nullptr)
             return 0;
         else
             return m_control->strongCount;
+    }
+
+    void reset(T *ptr = nullptr)
+    {
+        if (ptr == m_ptr)
+            return;
+
+        T *temp;
+        temp = ptr;
+    }
+
+    void swap(SharedPtr &other) noexcept
+    {
+        // T *temp;
+        // temp = m_ptr;
+        // m_ptr = other.m_ptr;
+        // other.m_ptr = temp;
+
+        // ControlBlock *tempControl = m_control;
+        // m_control = other.m_control;
+        // other.m_control = tempControl;
+
+        std::swap(m_ptr, other.m_ptr);
+        std::swap(m_control, other.m_control);
     }
 
     ~SharedPtr()
@@ -119,3 +169,13 @@ public:
     //  SharedPtr(const SharedPtr &) = delete;
     // SharedPtr &operator=(const SharedPtr &) = delete;
 };
+
+template <typename T, typename... Args>
+SharedPtr<T> makeShared(Args &&...args)
+{
+    T *ptr = new T(std::forward<Args>(args)...);
+
+    SharedPtr<T> result(ptr);
+
+    return result;
+}

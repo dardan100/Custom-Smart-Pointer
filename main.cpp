@@ -1,12 +1,18 @@
 #include "./include/UniquePtr.h"
 #include "./include/SharedPtr.h"
 #include <iostream>
+
 int main()
 {
-    SharedPtr<int> a(new int(100));
+    auto a = makeShared<int>(100);
 
-    SharedPtr<int> b(std::move(a));
+    auto b = makeShared<double>(25.5);
 
-    std::cout << a.use_count(); // 0
-    std::cout << b.use_count(); // 1
+    auto c = makeShared<Person>("Dardan", 25);
+
+    auto d = makeShared<Person>("Alice", 30);
+
+    std::cout << *a;
+    std::cout << *b;
+    std::cout << c->getName();
 }
