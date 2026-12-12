@@ -73,15 +73,9 @@ public:
 
         if (this != &other)
         {
-            releaseOwnership();
 
-            m_ptr = other.m_ptr;
-            m_control = other.m_control;
-
-            if (m_control != nullptr)
-            {
-                m_control->strongCount++;
-            }
+            SharedPtr<T> temp(other);
+            swap(temp);
         }
 
         return *this;
@@ -99,13 +93,8 @@ public:
     {
         if (this != &other)
         {
-            releaseOwnership();
-
-            m_ptr = other.m_ptr;
-            m_control = other.m_control;
-
-            other.m_ptr = nullptr;
-            other.m_control = nullptr;
+            SharedPtr<T> temp(std::move(other));
+            swap(temp);
         }
 
         return *this;
@@ -149,19 +138,11 @@ public:
             return;
 
         SharedPtr<T> temp(ptr);
-        temp = ptr;
+        swap(temp);
     }
 
     void swap(SharedPtr &other) noexcept
     {
-        // T *temp;
-        // temp = m_ptr;
-        // m_ptr = other.m_ptr;
-        // other.m_ptr = temp;
-
-        // ControlBlock *tempControl = m_control;
-        // m_control = other.m_control;
-        // other.m_control = tempControl;
 
         std::swap(m_ptr, other.m_ptr);
         std::swap(m_control, other.m_control);

@@ -5,14 +5,13 @@
 
 int main()
 {
-    SharedPtr<int> a(new int(100));
-    SharedPtr<int> b(new int(200));
+    std::cout << sizeof(int *) << '\n';
 
-    WeakPtr<int> w(a);
+    std::cout << sizeof(UniquePtr<int>) << '\n';
 
-    w = b;
+    std::cout << sizeof(SharedPtr<int>) << '\n';
 
-    auto result = w.lock();
+    std::cout << sizeof(WeakPtr<int>) << '\n';
 
-    std::cout << *result;
+    std::cout << sizeof(ControlBlock) << '\n';
 }
